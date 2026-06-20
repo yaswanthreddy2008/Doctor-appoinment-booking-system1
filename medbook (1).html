@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedBook — Doctor Appointment Booking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --mint: #e8f5f0;
+    --mint-mid: #a8d8c4;
+    --mint-deep: #2d9d78;
+    --mint-dark: #1a6b52;
+    --ink: #111c18;
+    --ink-soft: #3e534a;
+    --ink-muted: #6e8a7e;
+    --surface: #ffffff;
+    --surface-2: #f4f9f7;
+    --surface-3: #edf6f2;
+    --border: #d4e8df;
+    --accent: #e05c3a;
+    --accent-soft: #faeee9;
+    --shadow-sm: 0 1px 4px rgba(30,60,45,0.06);
+    --shadow-md: 0 4px 24px rgba(30,60,45,0.10);
+    --shadow-lg: 0 12px 48px rgba(30,60,45,0.14);
+    --r: 14px;
+    --r-sm: 8px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface-2);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* NAV */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.4rem; color: var(--ink); text-decoration: none;
+  }
+  .logo-icon {
+    width: 36px; height: 36px; background: var(--mint-deep);
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  }
+  .logo-icon svg { width: 20px; height: 20px; stroke: white; stroke-width: 2; fill: none; }
+  .logo span { color: var(--mint-dark); font-style: italic; }
+
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a { color: var(--ink-soft); text-decoration: none; font-size: 14px; font-weight: 500; transition: color .2s; }
+  .nav-links a:hover { color: var(--mint-dark); }
+
+  .nav-cta {
+    background: var(--mint-deep); color: white; border: none;
+    padding: 9px 20px; border-radius: 40px; font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500; cursor: pointer; transition: background .2s, transform .15s;
+  }
+  .nav-cta:hover { background: var(--mint-dark); transform: translateY(-1px); }
+
+  .nav-auth { display: flex; align-items: center; gap: 10px; }
+  .btn-login {
+    background: transparent; color: var(--ink-soft);
+    border: 1.5px solid var(--border); padding: 8px 18px;
+    border-radius: 40px; font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500; cursor: pointer; transition: all .18s;
+  }
+  .btn-login:hover { border-color: var(--mint-mid); color: var(--mint-dark); background: var(--mint); }
+
+  .user-pill {
+    display: flex; align-items: center; gap: 9px;
+    background: var(--mint); border: 1.5px solid var(--mint-mid);
+    border-radius: 40px; padding: 6px 14px 6px 8px; cursor: pointer;
+    transition: all .18s; position: relative;
+  }
+  .user-pill:hover { background: var(--mint-mid); }
+  .user-avatar {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--mint-deep);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: white; font-family: 'DM Sans', sans-serif;
+  }
+  .user-name { font-size: 13px; font-weight: 500; color: var(--mint-dark); }
+
+  .user-dropdown {
+    display: none; position: absolute; top: calc(100% + 10px); right: 0;
+    background: white; border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: var(--shadow-md); min-width: 180px; overflow: hidden; z-index: 200;
+  }
+  .user-pill:hover .user-dropdown, .user-pill:focus-within .user-dropdown { display: block; }
+  .user-dropdown a, .user-dropdown button {
+    display: block; width: 100%; padding: 11px 16px;
+    font-size: 13px; font-weight: 500; color: var(--ink-soft); background: none;
+    border: none; text-align: left; cursor: pointer; text-decoration: none;
+    transition: background .15s; font-family: 'DM Sans', sans-serif;
+  }
+  .user-dropdown a:hover, .user-dropdown button:hover { background: var(--surface-3); color: var(--ink); }
+  .user-dropdown .logout-btn { color: #c0392b; border-top: 1px solid var(--border); }
+
+  /* AUTH PAGES */
+  .auth-overlay {
+    position: fixed; inset: 0; z-index: 300;
+    display: none; align-items: center; justify-content: center;
+    padding: 1rem;
+    background: rgba(8, 20, 14, 0.65);
+    backdrop-filter: blur(8px);
+  }
+  .auth-overlay.open { display: flex; }
+
+  .auth-box {
+    background: white; border-radius: 28px; width: 100%; max-width: 460px;
+    box-shadow: 0 24px 80px rgba(10,30,20,0.2);
+    overflow: hidden; animation: authIn .28s cubic-bezier(0.34,1.36,0.64,1);
+  }
+  @keyframes authIn { from { opacity:0; transform: scale(0.94) translateY(16px); } to { opacity:1; transform: none; } }
+
+  .auth-header {
+    background: linear-gradient(135deg, var(--mint-deep) 0%, var(--mint-dark) 100%);
+    padding: 32px 36px 28px;
+    position: relative;
+  }
+  .auth-header-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .auth-header-logo .logo-icon { background: rgba(255,255,255,0.2); }
+  .auth-header-logo span { font-family: 'DM Serif Display', serif; font-size: 1.2rem; color: white; }
+  .auth-header h2 { font-family: 'DM Serif Display', serif; font-size: 1.7rem; color: white; margin-bottom: 6px; }
+  .auth-header p { font-size: 14px; color: rgba(255,255,255,0.75); }
+  .auth-close-btn {
+    position: absolute; top: 20px; right: 20px;
+    width: 32px; height: 32px; border-radius: 50%;
+    background: rgba(255,255,255,0.15); border: none; cursor: pointer;
+    color: white; font-size: 18px; display: flex; align-items: center; justify-content: center;
+    transition: background .18s;
+  }
+  .auth-close-btn:hover { background: rgba(255,255,255,0.3); }
+
+  .auth-tabs {
+    display: flex; border-bottom: 1px solid var(--border);
+    background: var(--surface-3);
+  }
+  .auth-tab {
+    flex: 1; padding: 14px; text-align: center; font-size: 14px; font-weight: 600;
+    color: var(--ink-muted); cursor: pointer; border: none; background: transparent;
+    border-bottom: 2.5px solid transparent; transition: all .18s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .auth-tab.active { color: var(--mint-deep); border-bottom-color: var(--mint-deep); background: white; }
+
+  .auth-body { padding: 28px 36px 32px; }
+
+  .auth-panel { display: none; }
+  .auth-panel.active { display: block; }
+
+  .auth-field { margin-bottom: 16px; }
+  .auth-field label { font-size: 12px; font-weight: 600; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 7px; }
+  .auth-field input, .auth-field select {
+    width: 100%; padding: 12px 16px; border: 1.5px solid var(--border);
+    border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 14px;
+    color: var(--ink); background: white; outline: none; transition: border-color .18s, box-shadow .18s;
+  }
+  .auth-field input:focus, .auth-field select:focus {
+    border-color: var(--mint-deep);
+    box-shadow: 0 0 0 3px rgba(45,157,120,0.12);
+  }
+  .auth-field .input-icon-wrap { position: relative; }
+  .auth-field .input-icon-wrap input { padding-left: 42px; }
+  .auth-field .input-icon {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--ink-muted); font-size: 15px; pointer-events: none;
+  }
+  .auth-field .eye-btn {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer; color: var(--ink-muted); font-size: 16px; padding: 2px;
+  }
+
+  .auth-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  .auth-submit {
+    width: 100%; background: var(--mint-deep); color: white; border: none;
+    padding: 14px; border-radius: 12px; font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 600; cursor: pointer; transition: all .2s; margin-top: 8px;
+    letter-spacing: 0.01em;
+  }
+  .auth-submit:hover { background: var(--mint-dark); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(45,157,120,0.35); }
+  .auth-submit:active { transform: translateY(0); }
+
+  .auth-divider {
+    display: flex; align-items: center; gap: 12px; margin: 18px 0;
+    font-size: 12px; color: var(--ink-muted);
+  }
+  .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .social-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .social-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px; border: 1.5px solid var(--border); border-radius: 10px;
+    background: white; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+    color: var(--ink-soft); cursor: pointer; transition: all .18s;
+  }
+  .social-btn:hover { border-color: var(--mint-mid); background: var(--mint); color: var(--mint-dark); }
+  .social-btn svg { width: 18px; height: 18px; }
+
+  .auth-footer-note { text-align: center; font-size: 13px; color: var(--ink-muted); margin-top: 16px; }
+  .auth-footer-note a { color: var(--mint-deep); font-weight: 500; text-decoration: none; cursor: pointer; }
+  .auth-footer-note a:hover { text-decoration: underline; }
+
+  .forgot-link { display: block; text-align: right; font-size: 12px; color: var(--mint-deep); font-weight: 500; margin-top: -8px; margin-bottom: 14px; cursor: pointer; text-decoration: none; }
+  .forgot-link:hover { text-decoration: underline; }
+
+  .terms-note { font-size: 11px; color: var(--ink-muted); text-align: center; margin-top: 14px; line-height: 1.6; }
+  .terms-note a { color: var(--mint-deep); text-decoration: none; }
+
+  .password-strength { margin-top: 6px; }
+  .strength-bar { height: 3px; border-radius: 4px; background: var(--border); overflow: hidden; margin-bottom: 4px; }
+  .strength-fill { height: 100%; width: 0; border-radius: 4px; transition: width .3s, background .3s; }
+  .strength-label { font-size: 11px; color: var(--ink-muted); }
+
+  .auth-success { display: none; text-align: center; padding: 16px 0; }
+  .auth-success.show { display: block; }
+  .auth-success-icon { font-size: 48px; margin-bottom: 16px; }
+  .auth-success h3 { font-family: 'DM Serif Display', serif; font-size: 1.4rem; margin-bottom: 8px; }
+  .auth-success p { font-size: 14px; color: var(--ink-muted); line-height: 1.6; margin-bottom: 20px; }
+
+  /* HERO */
+  .hero {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 3rem; align-items: center;
+    max-width: 1100px; margin: 0 auto;
+    padding: 80px 2rem 60px;
+  }
+
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--mint); color: var(--mint-dark);
+    font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 6px 14px; border-radius: 40px; margin-bottom: 1.4rem;
+  }
+  .hero-eyebrow::before { content: ''; width: 7px; height: 7px; background: var(--mint-deep); border-radius: 50%; }
+
+  .hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2.2rem, 4vw, 3rem);
+    line-height: 1.2; color: var(--ink); margin-bottom: 1.2rem;
+  }
+  .hero h1 em { color: var(--mint-deep); font-style: italic; }
+
+  .hero-desc { color: var(--ink-muted); font-size: 16px; line-height: 1.7; margin-bottom: 2rem; max-width: 440px; }
+
+  .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  .btn-primary {
+    background: var(--mint-deep); color: white; border: none;
+    padding: 13px 28px; border-radius: 40px; font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 500; cursor: pointer; transition: all .2s;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary:hover { background: var(--mint-dark); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(45,157,120,0.35); }
+
+  .btn-ghost {
+    background: transparent; color: var(--ink-soft);
+    border: 1.5px solid var(--border); padding: 12px 24px;
+    border-radius: 40px; font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 500; cursor: pointer; transition: all .2s;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-ghost:hover { border-color: var(--mint-mid); color: var(--mint-dark); background: var(--mint); }
+
+  .hero-stats {
+    display: flex; gap: 2.5rem; margin-top: 2.5rem;
+    padding-top: 2rem; border-top: 1px solid var(--border);
+  }
+  .stat-num { font-family: 'DM Serif Display', serif; font-size: 1.9rem; color: var(--ink); display: block; }
+  .stat-label { font-size: 13px; color: var(--ink-muted); }
+
+  /* HERO CARD */
+  .hero-card {
+    background: white; border-radius: 24px;
+    border: 1px solid var(--border); padding: 28px;
+    box-shadow: var(--shadow-lg);
+    position: relative;
+  }
+  .hero-card::after {
+    content: ''; position: absolute; inset: -1px; border-radius: 25px;
+    background: linear-gradient(135deg, rgba(45,157,120,0.08), transparent 60%);
+    pointer-events: none;
+  }
+
+  .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .doctor-initials {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: var(--mint); display: flex; align-items: center;
+    justify-content: center; font-family: 'DM Serif Display', serif;
+    font-size: 1.1rem; color: var(--mint-dark); flex-shrink: 0;
+  }
+  .card-doc-name { font-weight: 600; font-size: 15px; }
+  .card-doc-spec { font-size: 13px; color: var(--ink-muted); }
+  .badge-avail {
+    margin-left: auto; background: #e9f8f2; color: #1a6b52;
+    font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .badge-avail::before { content: ''; width: 6px; height: 6px; background: var(--mint-deep); border-radius: 50%; }
+
+  .slot-label { font-size: 12px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; font-weight: 600; }
+  .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+  .slot {
+    border: 1.5px solid var(--border); border-radius: 10px;
+    padding: 9px; text-align: center; font-size: 13px; font-weight: 500;
+    color: var(--ink-soft); cursor: pointer; transition: all .18s; background: white;
+  }
+  .slot:hover, .slot.selected { border-color: var(--mint-deep); background: var(--mint); color: var(--mint-dark); }
+  .slot.selected { border-width: 2px; }
+
+  .confirm-btn {
+    width: 100%; background: var(--mint-deep); color: white; border: none;
+    padding: 13px; border-radius: 12px; font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 500; cursor: pointer; transition: all .2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .confirm-btn:hover { background: var(--mint-dark); transform: translateY(-1px); }
+
+  /* SEARCH */
+  .search-section { max-width: 1100px; margin: 0 auto; padding: 0 2rem 60px; }
+  .search-card {
+    background: white; border-radius: 20px; border: 1px solid var(--border);
+    padding: 28px; box-shadow: var(--shadow-sm);
+  }
+  .search-card h2 { font-family: 'DM Serif Display', serif; font-size: 1.4rem; margin-bottom: 20px; color: var(--ink); }
+  .search-grid { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 12px; align-items: end; }
+
+  .field label { font-size: 12px; font-weight: 600; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 7px; }
+  .field input, .field select {
+    width: 100%; padding: 12px 16px; border: 1.5px solid var(--border);
+    border-radius: var(--r-sm); font-family: 'DM Sans', sans-serif; font-size: 14px;
+    color: var(--ink); background: white; outline: none; transition: border-color .18s;
+    appearance: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--mint-deep); }
+
+  .search-btn {
+    background: var(--mint-deep); color: white; border: none;
+    padding: 13px 28px; border-radius: var(--r-sm); font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500; cursor: pointer; transition: all .2s; white-space: nowrap;
+  }
+  .search-btn:hover { background: var(--mint-dark); }
+
+  /* SPECIALTIES */
+  .section { max-width: 1100px; margin: 0 auto; padding: 0 2rem 70px; }
+  .section-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 28px; }
+  .section-header h2 { font-family: 'DM Serif Display', serif; font-size: 1.6rem; color: var(--ink); }
+  .section-header a { font-size: 13px; color: var(--mint-deep); font-weight: 500; text-decoration: none; }
+  .section-header a:hover { text-decoration: underline; }
+
+  .spec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+  .spec-card {
+    background: white; border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px 16px; text-align: center; cursor: pointer;
+    transition: all .22s; text-decoration: none; color: inherit;
+  }
+  .spec-card:hover { border-color: var(--mint-mid); background: var(--mint); transform: translateY(-3px); box-shadow: var(--shadow-md); }
+  .spec-icon {
+    width: 48px; height: 48px; border-radius: 14px; margin: 0 auto 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  .spec-name { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+  .spec-count { font-size: 11px; color: var(--ink-muted); margin-top: 3px; }
+
+  /* DOCTORS GRID */
+  .doctors-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+  .doc-card {
+    background: white; border: 1px solid var(--border); border-radius: 20px;
+    padding: 24px; transition: all .22s; cursor: pointer;
+  }
+  .doc-card:hover { border-color: var(--mint-mid); box-shadow: var(--shadow-md); transform: translateY(-3px); }
+
+  .doc-top { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px; }
+  .doc-avatar {
+    width: 60px; height: 60px; border-radius: 16px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Serif Display', serif; font-size: 1.3rem;
+  }
+  .doc-info h3 { font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+  .doc-spec { font-size: 13px; color: var(--mint-deep); font-weight: 500; }
+  .doc-loc { font-size: 12px; color: var(--ink-muted); margin-top: 4px; display: flex; align-items: center; gap: 4px; }
+
+  .doc-rating { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; }
+  .stars { color: #f5a623; font-size: 13px; }
+  .rating-num { font-weight: 600; font-size: 13px; }
+  .rating-count { font-size: 12px; color: var(--ink-muted); }
+
+  .doc-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+  .tag {
+    font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px;
+    background: var(--surface-3); color: var(--ink-soft);
+  }
+
+  .doc-footer { display: flex; align-items: center; justify-content: space-between; }
+  .doc-price { font-family: 'DM Serif Display', serif; font-size: 1.2rem; color: var(--ink); }
+  .doc-price span { font-family: 'DM Sans', sans-serif; font-size: 12px; color: var(--ink-muted); font-weight: 400; }
+  .book-btn {
+    background: var(--mint-deep); color: white; border: none;
+    padding: 9px 18px; border-radius: 40px; font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500; cursor: pointer; transition: all .18s;
+  }
+  .book-btn:hover { background: var(--mint-dark); }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(10,25,18,0.55);
+    display: none; align-items: center; justify-content: center;
+    z-index: 200; padding: 1rem;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: white; border-radius: 24px; width: 100%; max-width: 520px;
+    max-height: 90vh; overflow-y: auto;
+    box-shadow: var(--shadow-lg); padding: 32px;
+    animation: modalIn .25s ease;
+  }
+  @keyframes modalIn { from { opacity: 0; transform: scale(0.96) translateY(10px); } to { opacity: 1; transform: none; } }
+
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .modal-title { font-family: 'DM Serif Display', serif; font-size: 1.4rem; }
+  .modal-close {
+    width: 32px; height: 32px; border: 1.5px solid var(--border); border-radius: 50%;
+    background: none; cursor: pointer; font-size: 18px; color: var(--ink-muted);
+    display: flex; align-items: center; justify-content: center; transition: all .18s;
+  }
+  .modal-close:hover { background: var(--surface-3); color: var(--ink); }
+
+  .modal-doc { display: flex; gap: 16px; align-items: center; background: var(--surface-3); border-radius: 14px; padding: 16px; margin-bottom: 24px; }
+  .modal-doc h3 { font-weight: 600; font-size: 15px; }
+  .modal-doc p { font-size: 13px; color: var(--ink-muted); }
+
+  .form-group { margin-bottom: 18px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 7px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 12px 16px; border: 1.5px solid var(--border);
+    border-radius: var(--r-sm); font-family: 'DM Sans', sans-serif; font-size: 14px;
+    color: var(--ink); background: white; outline: none; transition: border-color .18s; resize: none;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--mint-deep); }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  .date-slots { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 18px; }
+  .date-chip {
+    flex-shrink: 0; padding: 10px 16px; border-radius: 12px;
+    border: 1.5px solid var(--border); background: white;
+    cursor: pointer; transition: all .18s; text-align: center;
+  }
+  .date-chip .day { font-size: 11px; font-weight: 600; color: var(--ink-muted); text-transform: uppercase; }
+  .date-chip .num { font-family: 'DM Serif Display', serif; font-size: 1.3rem; color: var(--ink); }
+  .date-chip:hover, .date-chip.active { border-color: var(--mint-deep); background: var(--mint); }
+  .date-chip.active .num { color: var(--mint-dark); }
+
+  .time-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+  .time-chip {
+    padding: 10px; border: 1.5px solid var(--border); border-radius: 10px;
+    background: white; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+    color: var(--ink-soft); cursor: pointer; transition: all .18s; text-align: center;
+  }
+  .time-chip:hover, .time-chip.active { border-color: var(--mint-deep); background: var(--mint); color: var(--mint-dark); }
+  .time-chip.taken { opacity: 0.38; cursor: not-allowed; }
+
+  .modal-submit {
+    width: 100%; background: var(--mint-deep); color: white; border: none;
+    padding: 15px; border-radius: 12px; font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 500; cursor: pointer; transition: all .2s; margin-top: 6px;
+  }
+  .modal-submit:hover { background: var(--mint-dark); }
+
+  /* SUCCESS */
+  .success-screen { display: none; text-align: center; padding: 20px 0; }
+  .success-screen.show { display: block; }
+  .success-icon {
+    width: 72px; height: 72px; background: var(--mint); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px; font-size: 32px;
+  }
+  .success-screen h3 { font-family: 'DM Serif Display', serif; font-size: 1.5rem; margin-bottom: 8px; }
+  .success-screen p { color: var(--ink-muted); font-size: 14px; line-height: 1.6; }
+  .success-detail {
+    background: var(--surface-3); border-radius: 14px; padding: 16px; margin: 20px 0;
+    text-align: left; font-size: 14px;
+  }
+  .success-detail div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .success-detail div:last-child { border-bottom: none; }
+  .success-detail .label { color: var(--ink-muted); }
+  .success-detail .value { font-weight: 500; }
+
+  /* HOW IT WORKS */
+  .how-bg { background: var(--mint); }
+  .how-section { max-width: 1100px; margin: 0 auto; padding: 70px 2rem; }
+  .how-section .section-header { margin-bottom: 48px; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+  .step { text-align: center; }
+  .step-icon {
+    width: 64px; height: 64px; background: white; border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px; font-size: 26px;
+    box-shadow: 0 4px 16px rgba(45,157,120,0.15);
+  }
+  .step-num { font-size: 11px; font-weight: 700; color: var(--mint-deep); letter-spacing: 0.08em; margin-bottom: 8px; }
+  .step h3 { font-family: 'DM Serif Display', serif; font-size: 1rem; color: var(--ink); margin-bottom: 8px; }
+  .step p { font-size: 13px; color: var(--ink-soft); line-height: 1.6; }
+
+  /* FOOTER */
+  footer {
+    background: var(--ink); color: rgba(255,255,255,0.6);
+    padding: 48px 2rem 32px;
+  }
+  .footer-inner { max-width: 1100px; margin: 0 auto; }
+  .footer-top { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 40px; }
+  .footer-brand p { font-size: 13px; line-height: 1.7; }
+  .footer-col h4 { color: white; font-size: 13px; font-weight: 600; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .footer-col a { display: block; font-size: 13px; color: rgba(255,255,255,0.5); text-decoration: none; margin-bottom: 8px; transition: color .18s; }
+  .footer-col a:hover { color: var(--mint-mid); }
+  .footer-bottom { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 24px; display: flex; justify-content: space-between; font-size: 12px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .hero { grid-template-columns: 1fr; padding: 40px 1.5rem 40px; }
+    .hero-card { display: none; }
+    .search-grid { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; }
+    .footer-top { grid-template-columns: 1fr 1fr; }
+    nav .nav-links { display: none; }
+    .doctors-grid { grid-template-columns: 1fr; }
+    .spec-grid { grid-template-columns: repeat(3, 1fr); }
+    .time-grid { grid-template-columns: repeat(3, 1fr); }
+    .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="logo" href="#">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2a6 6 0 0 1 6 6v4a6 6 0 0 1-6 6 6 6 0 0 1-6-6V8a6 6 0 0 1 6-6z"/><path d="M9 10h6M12 7v6"/></svg>
+    </div>
+    Med<span>Book</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#doctors">Doctors</a></li>
+    <li><a href="#specialties">Specialties</a></li>
+    <li><a href="#how">How it works</a></li>
+  </ul>
+  <div class="nav-auth" id="navAuth">
+    <button class="btn-login" onclick="openAuth('login')">Log In</button>
+    <button class="nav-cta" onclick="openAuth('register')">Sign Up Free</button>
+  </div>
+  <div class="user-pill" id="userPill" style="display:none;" tabindex="0">
+    <div class="user-avatar" id="userAvatarNav"></div>
+    <span class="user-name" id="userNameNav"></span>
+    <div class="user-dropdown">
+      <a href="#">My Appointments</a>
+      <a href="#">Health Records</a>
+      <a href="#">Profile Settings</a>
+      <button class="logout-btn" onclick="logOut()">Log Out</button>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-eyebrow">Trusted Healthcare Platform</div>
+    <h1>Your health,<br>our <em>priority</em></h1>
+    <p class="hero-desc">Book appointments with top doctors in your city — instantly. No waiting on hold, no paperwork. Just simple, seamless care.</p>
+    <div class="hero-actions">
+      <a href="#doctors" class="btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        Find a Doctor
+      </a>
+      <a href="#how" class="btn-ghost">How it works →</a>
+    </div>
+    <div class="hero-stats">
+      <div><span class="stat-num">2,400+</span><span class="stat-label">Verified Doctors</span></div>
+      <div><span class="stat-num">98%</span><span class="stat-label">Satisfaction Rate</span></div>
+      <div><span class="stat-num">50k+</span><span class="stat-label">Monthly Patients</span></div>
+    </div>
+  </div>
+
+  <div class="hero-card">
+    <div class="card-header">
+      <div class="doctor-initials">SA</div>
+      <div>
+        <div class="card-doc-name">Dr. Sneha Agarwal</div>
+        <div class="card-doc-spec">Cardiologist · 12 yrs exp</div>
+      </div>
+      <div class="badge-avail">Available Today</div>
+    </div>
+    <div class="slot-label">Available slots — Today</div>
+    <div class="slots" id="heroSlots">
+      <div class="slot" onclick="selectHeroSlot(this)">9:00 AM</div>
+      <div class="slot" onclick="selectHeroSlot(this)">10:30 AM</div>
+      <div class="slot selected" onclick="selectHeroSlot(this)">2:00 PM</div>
+      <div class="slot" onclick="selectHeroSlot(this)">3:30 PM</div>
+      <div class="slot" onclick="selectHeroSlot(this)">4:45 PM</div>
+      <div class="slot" onclick="selectHeroSlot(this)">6:00 PM</div>
+    </div>
+    <button class="confirm-btn" onclick="openModal(doctors[3])">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg>
+      Confirm Appointment
+    </button>
+  </div>
+</section>
+
+<!-- SEARCH -->
+<section class="search-section">
+  <div class="search-card">
+    <h2>Find the right doctor for you</h2>
+    <div class="search-grid">
+      <div class="field">
+        <label>Doctor or Specialty</label>
+        <input type="text" placeholder="e.g. Cardiologist, Dr. Mehta...">
+      </div>
+      <div class="field">
+        <label>Location</label>
+        <input type="text" placeholder="Hyderabad">
+      </div>
+      <div class="field">
+        <label>Availability</label>
+        <select>
+          <option>Any time</option>
+          <option>Today</option>
+          <option>Tomorrow</option>
+          <option>This week</option>
+        </select>
+      </div>
+      <button class="search-btn">Search</button>
+    </div>
+  </div>
+</section>
+
+<!-- SPECIALTIES -->
+<section class="section" id="specialties">
+  <div class="section-header">
+    <h2>Browse by Specialty</h2>
+    <a href="#">View all →</a>
+  </div>
+  <div class="spec-grid">
+    <a class="spec-card" href="#doctors">
+      <div class="spec-icon" style="background:#e8f5f0;">🫀</div>
+      <div class="spec-name">Cardiology</div>
+      <div class="spec-count">48 doctors</div>
+    </a>
+    <a class="spec-card" href="#doctors">
+      <div class="spec-icon" style="background:#fff0eb;">🧠</div>
+      <div class="spec-name">Neurology</div>
+      <div class="spec-count">32 doctors</div>
+    </a>
+    <a class="spec-card" href="#doctors">
+      <div class="spec-icon" style="background:#eef3ff;">🦴</div>
+      <div class="spec-name">Orthopedics</div>
+      <div class="spec-count">55 doctors</div>
+    </a>
+    <a class="spec-card" href="#doctors">
+      <div class="spec-icon" style="background:#f5f0ff;">👁️</div>
+      <div class="spec-name">Ophthalmology</div>
+      <div class="spec-count">29 doctors</div>
+    </a>
+    <a class="spec-card" href="#doctors">
+      <div class="spec-icon" style="background:#fff8e1;">🦷</div>
+      <div class="spec-name">Dentistry</div>
+      <div class="spec-count">67 doctors</div>
+    </a>
+    <a class="spec-card" href="#doctors">
+      <div class="spec-icon" style="background:#e8f5e9;">🌿</div>
+      <div class="spec-name">Dermatology</div>
+      <div class="spec-count">41 doctors</div>
+    </a>
+    <a class="spec-card" href="#doctors">
+      <div class="spec-icon" style="background:#fce4ec;">🩺</div>
+      <div class="spec-name">Pediatrics</div>
+      <div class="spec-count">53 doctors</div>
+    </a>
+    <a class="spec-card" href="#doctors">
+      <div class="spec-icon" style="background:#e8f5f0;">🔬</div>
+      <div class="spec-name">General</div>
+      <div class="spec-count">120 doctors</div>
+    </a>
+  </div>
+</section>
+
+<!-- DOCTORS -->
+<section class="section" id="doctors">
+  <div class="section-header">
+    <h2>Featured Doctors</h2>
+    <a href="#">See all doctors →</a>
+  </div>
+  <div class="doctors-grid" id="docGrid"></div>
+</section>
+
+<!-- HOW IT WORKS -->
+<div class="how-bg" id="how">
+  <section class="how-section">
+    <div class="section-header">
+      <h2>Book in 3 simple steps</h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-icon">🔍</div>
+        <div class="step-num">STEP 01</div>
+        <h3>Search & Discover</h3>
+        <p>Find doctors by specialty, location, or name. Filter by availability and ratings.</p>
+      </div>
+      <div class="step">
+        <div class="step-icon">📅</div>
+        <div class="step-num">STEP 02</div>
+        <h3>Pick a Slot</h3>
+        <p>View real-time availability and choose a date and time that fits your schedule.</p>
+      </div>
+      <div class="step">
+        <div class="step-icon">✅</div>
+        <div class="step-num">STEP 03</div>
+        <h3>Confirm Booking</h3>
+        <p>Fill in your details and confirm. Get an instant confirmation on your phone.</p>
+      </div>
+      <div class="step">
+        <div class="step-icon">🏥</div>
+        <div class="step-num">STEP 04</div>
+        <h3>Attend & Heal</h3>
+        <p>Visit the clinic or join a video call. Your health, on your terms.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <div class="logo-icon">
+            <svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:white;stroke-width:2;fill:none;"><path d="M12 2a6 6 0 0 1 6 6v4a6 6 0 0 1-6 6 6 6 0 0 1-6-6V8a6 6 0 0 1 6-6z"/><path d="M9 10h6M12 7v6"/></svg>
+          </div>
+          <span style="font-family:'DM Serif Display',serif;font-size:1.4rem;color:white;">Med<em style="color:var(--mint-mid);font-style:italic;">Book</em></span>
+        </div>
+        <p>India's most trusted platform for booking doctor appointments online. Quality care, at your fingertips.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Patients</h4>
+        <a href="#">Find a Doctor</a>
+        <a href="#">Browse Specialties</a>
+        <a href="#">My Appointments</a>
+        <a href="#">Health Records</a>
+      </div>
+      <div class="footer-col">
+        <h4>Doctors</h4>
+        <a href="#">Join MedBook</a>
+        <a href="#">Manage Schedule</a>
+        <a href="#">Telemedicine</a>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <a href="#">About Us</a>
+        <a href="#">Blog</a>
+        <a href="#">Careers</a>
+        <a href="#">Contact</a>
+        <a href="#">Privacy Policy</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 MedBook. All rights reserved.</span>
+      <span>Made with care for your health 🌿</span>
+    </div>
+  </div>
+</footer>
+
+<!-- BOOKING MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+  <div class="modal" id="modalBox">
+    <div id="bookingForm">
+      <div class="modal-header">
+        <span class="modal-title">Book Appointment</span>
+        <button class="modal-close" onclick="closeModal()">×</button>
+      </div>
+
+      <div class="modal-doc" id="modalDocInfo"></div>
+
+      <div class="form-group">
+        <label>Select Date</label>
+        <div class="date-slots" id="dateChips"></div>
+      </div>
+
+      <div class="form-group">
+        <label>Select Time</label>
+        <div class="time-grid" id="timeChips"></div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Your Name</label>
+          <input type="text" id="patientName" placeholder="Full name">
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" id="patientPhone" placeholder="+91 XXXXX XXXXX">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Reason for Visit</label>
+        <textarea id="visitReason" rows="3" placeholder="Briefly describe your concern..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Appointment Type</label>
+        <select id="apptType">
+          <option>In-Person Visit</option>
+          <option>Video Consultation</option>
+        </select>
+      </div>
+
+      <button class="modal-submit" onclick="submitBooking()">Confirm Appointment →</button>
+    </div>
+
+    <div class="success-screen" id="successScreen">
+      <div class="success-icon">✅</div>
+      <h3>Appointment Confirmed!</h3>
+      <p>Your booking has been confirmed. You'll receive a reminder 30 minutes before your appointment.</p>
+      <div class="success-detail" id="successDetail"></div>
+      <button class="modal-submit" onclick="closeModal()">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH OVERLAY -->
+<div class="auth-overlay" id="authOverlay" onclick="if(event.target===this)closeAuth()">
+  <div class="auth-box">
+    <div class="auth-header">
+      <div class="auth-header-logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:white;stroke-width:2;fill:none;"><path d="M12 2a6 6 0 0 1 6 6v4a6 6 0 0 1-6 6 6 6 0 0 1-6-6V8a6 6 0 0 1 6-6z"/><path d="M9 10h6M12 7v6"/></svg>
+        </div>
+        <span>MedBook</span>
+      </div>
+      <h2 id="authHeading">Welcome back</h2>
+      <p id="authSubhead">Sign in to manage your appointments</p>
+      <button class="auth-close-btn" onclick="closeAuth()">×</button>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-tab="login" onclick="switchAuthTab('login'); document.getElementById('authHeading').textContent='Welcome back'; document.getElementById('authSubhead').textContent='Sign in to manage your appointments';">Log In</button>
+      <button class="auth-tab" data-tab="register" onclick="switchAuthTab('register'); document.getElementById('authHeading').textContent='Create account'; document.getElementById('authSubhead').textContent='Join thousands of patients on MedBook';">Register</button>
+    </div>
+
+    <div class="auth-body">
+      <div id="authFormArea">
+        <!-- LOGIN PANEL -->
+        <div class="auth-panel active" id="panel-login">
+          <div class="social-btns" style="margin-bottom:6px;">
+            <button class="social-btn">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+              Continue with Google
+            </button>
+            <button class="social-btn">
+              <svg viewBox="0 0 24 24" fill="currentColor" style="color:#1877F2;"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+              Continue with Facebook
+            </button>
+          </div>
+          <div class="auth-divider">or sign in with email</div>
+
+          <div class="auth-field">
+            <label>Email Address</label>
+            <div class="input-icon-wrap">
+              <span class="input-icon">✉</span>
+              <input type="email" id="loginEmail" placeholder="you@example.com" onkeydown="if(event.key==='Enter')doLogin()">
+            </div>
+          </div>
+          <div class="auth-field">
+            <label>Password</label>
+            <div class="input-icon-wrap">
+              <span class="input-icon">🔒</span>
+              <input type="password" id="loginPw" placeholder="Your password" onkeydown="if(event.key==='Enter')doLogin()">
+              <button class="eye-btn" onclick="togglePwd('loginPw',this)" tabindex="-1">👁</button>
+            </div>
+          </div>
+          <a class="forgot-link" href="#">Forgot password?</a>
+          <p id="loginError" style="color:#c0392b;font-size:13px;margin-bottom:10px;min-height:18px;"></p>
+          <button class="auth-submit" onclick="doLogin()">Sign In →</button>
+          <p class="auth-footer-note">Don't have an account? <a onclick="switchAuthTab('register'); document.getElementById('authHeading').textContent='Create account'; document.getElementById('authSubhead').textContent='Join thousands of patients on MedBook';">Create one free</a></p>
+        </div>
+
+        <!-- REGISTER PANEL -->
+        <div class="auth-panel" id="panel-register">
+          <div class="auth-two-col">
+            <div class="auth-field">
+              <label>First Name *</label>
+              <input type="text" id="regFirst" placeholder="Riya">
+            </div>
+            <div class="auth-field">
+              <label>Last Name *</label>
+              <input type="text" id="regLast" placeholder="Kapoor">
+            </div>
+          </div>
+          <div class="auth-field">
+            <label>Email Address *</label>
+            <div class="input-icon-wrap">
+              <span class="input-icon">✉</span>
+              <input type="email" id="regEmail" placeholder="you@example.com">
+            </div>
+          </div>
+          <div class="auth-field">
+            <label>Phone Number</label>
+            <div class="input-icon-wrap">
+              <span class="input-icon">📞</span>
+              <input type="tel" id="regPhone" placeholder="+91 XXXXX XXXXX">
+            </div>
+          </div>
+          <div class="auth-field">
+            <label>Date of Birth</label>
+            <input type="date" id="regDob">
+          </div>
+          <div class="auth-field">
+            <label>Gender</label>
+            <select id="regGender">
+              <option value="">Select gender</option>
+              <option>Male</option>
+              <option>Female</option>
+              <option>Non-binary</option>
+              <option>Prefer not to say</option>
+            </select>
+          </div>
+          <div class="auth-field">
+            <label>Password *</label>
+            <div class="input-icon-wrap">
+              <span class="input-icon">🔒</span>
+              <input type="password" id="regPw" placeholder="Min. 6 characters" oninput="checkPasswordStrength(this.value)">
+              <button class="eye-btn" onclick="togglePwd('regPw',this)" tabindex="-1">👁</button>
+            </div>
+            <div class="password-strength">
+              <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+              <span class="strength-label" id="strengthLabel"></span>
+            </div>
+          </div>
+          <p id="regError" style="color:#c0392b;font-size:13px;margin-bottom:10px;min-height:18px;"></p>
+          <button class="auth-submit" onclick="doRegister()">Create Account →</button>
+          <p class="terms-note">By registering, you agree to our <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.</p>
+          <p class="auth-footer-note" style="margin-top:12px;">Already have an account? <a onclick="switchAuthTab('login'); document.getElementById('authHeading').textContent='Welcome back'; document.getElementById('authSubhead').textContent='Sign in to manage your appointments';">Sign in</a></p>
+        </div>
+      </div>
+
+      <!-- SUCCESS STATE -->
+      <div class="auth-success" id="authSuccess">
+        <div class="auth-success-icon">🎉</div>
+        <h3 class="auth-success-greeting"></h3>
+        <p>You're all set. Redirecting you now…</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const doctors = [
+  { name: "Dr. Arjun Mehta", spec: "Cardiologist", exp: "14 yrs", loc: "Banjara Hills, Hyd", rating: 4.9, reviews: 312, fee: 800, tags: ["Heart", "ECG", "Preventive"], color: "#e8f5f0", textColor: "#1a6b52", initials: "AM" },
+  { name: "Dr. Priya Sharma", spec: "Neurologist", exp: "10 yrs", loc: "Jubilee Hills, Hyd", rating: 4.8, reviews: 204, fee: 900, tags: ["Migraine", "Stroke", "EEG"], color: "#fff0eb", textColor: "#8b3315", initials: "PS" },
+  { name: "Dr. Rahul Gupta", spec: "Orthopedic Surgeon", exp: "17 yrs", loc: "Madhapur, Hyd", rating: 4.9, reviews: 450, fee: 1000, tags: ["Joints", "Sports", "Spine"], color: "#eef3ff", textColor: "#2a3f8f", initials: "RG" },
+  { name: "Dr. Sneha Agarwal", spec: "Cardiologist", exp: "12 yrs", loc: "Kondapur, Hyd", rating: 4.7, reviews: 188, fee: 750, tags: ["Hypertension", "Echo", "Lipids"], color: "#fce4ec", textColor: "#8b1a3f", initials: "SA" },
+  { name: "Dr. Vikram Reddy", spec: "Dermatologist", exp: "9 yrs", loc: "Secunderabad", rating: 4.8, reviews: 295, fee: 700, tags: ["Acne", "Psoriasis", "Hair"], color: "#e8f5e9", textColor: "#1a5c2a", initials: "VR" },
+  { name: "Dr. Deepa Nair", spec: "Pediatrician", exp: "13 yrs", loc: "Gachibowli, Hyd", rating: 5.0, reviews: 521, fee: 650, tags: ["Child Health", "Vaccines", "Growth"], color: "#fff8e1", textColor: "#7a5800", initials: "DN" },
+];
+
+function renderDoctors() {
+  const grid = document.getElementById('docGrid');
+  grid.innerHTML = doctors.map((d, i) => `
+    <div class="doc-card" onclick="openModal(doctors[${i}])">
+      <div class="doc-top">
+        <div class="doc-avatar" style="background:${d.color};color:${d.textColor};">${d.initials}</div>
+        <div class="doc-info">
+          <h3>${d.name}</h3>
+          <div class="doc-spec">${d.spec}</div>
+          <div class="doc-loc">📍 ${d.loc} · ${d.exp}</div>
+        </div>
+      </div>
+      <div class="doc-rating">
+        <span class="stars">${'★'.repeat(Math.floor(d.rating))}${d.rating % 1 ? '½' : ''}</span>
+        <span class="rating-num">${d.rating}</span>
+        <span class="rating-count">(${d.reviews} reviews)</span>
+      </div>
+      <div class="doc-tags">${d.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+      <div class="doc-footer">
+        <div class="doc-price">₹${d.fee} <span>/ visit</span></div>
+        <button class="book-btn">Book Now</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+let currentDoc = null, selectedDate = '', selectedTime = '';
+
+function openModal(doc) {
+  currentDoc = doc;
+  selectedDate = ''; selectedTime = '';
+  document.getElementById('bookingForm').style.display = 'block';
+  document.getElementById('successScreen').classList.remove('show');
+  document.getElementById('patientName').value = '';
+  document.getElementById('patientPhone').value = '';
+  document.getElementById('visitReason').value = '';
+
+  document.getElementById('modalDocInfo').innerHTML = `
+    <div style="width:52px;height:52px;border-radius:14px;background:${doc.color};color:${doc.textColor};display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:1.1rem;flex-shrink:0;">${doc.initials}</div>
+    <div>
+      <h3>${doc.name}</h3>
+      <p>${doc.spec} · ₹${doc.fee} per visit</p>
+    </div>
+  `;
+
+  renderDates(); renderTimes();
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+function handleOverlayClick(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
+
+function renderDates() {
+  const container = document.getElementById('dateChips');
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  let html = '';
+  const today = new Date();
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today); d.setDate(today.getDate() + i);
+    const label = i === 0 ? 'Today' : i === 1 ? 'Tmr' : days[d.getDay()];
+    const dateStr = `${d.getDate()} ${months[d.getMonth()]}`;
+    html += `<div class="date-chip" onclick="selectDate(this,'${dateStr}')"><div class="day">${label}</div><div class="num">${d.getDate()}</div></div>`;
+  }
+  container.innerHTML = html;
+}
+
+function renderTimes() {
+  const times = ['9:00 AM','9:30 AM','10:00 AM','11:00 AM','11:30 AM','12:00 PM','2:00 PM','3:00 PM','3:30 PM','4:00 PM','5:00 PM','6:00 PM'];
+  const takenIdx = [1, 5, 8];
+  document.getElementById('timeChips').innerHTML = times.map((t, i) =>
+    `<div class="time-chip${takenIdx.includes(i) ? ' taken' : ''}" onclick="${takenIdx.includes(i) ? '' : `selectTime(this,'${t}')`}">${t}</div>`
+  ).join('');
+}
+
+function selectDate(el, val) {
+  document.querySelectorAll('.date-chip').forEach(e => e.classList.remove('active'));
+  el.classList.add('active'); selectedDate = val;
+}
+function selectTime(el, val) {
+  if (el.classList.contains('taken')) return;
+  document.querySelectorAll('.time-chip').forEach(e => e.classList.remove('active'));
+  el.classList.add('active'); selectedTime = val;
+}
+
+function selectHeroSlot(el) {
+  document.querySelectorAll('#heroSlots .slot').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function submitBooking() {
+  const name = document.getElementById('patientName').value.trim();
+  const phone = document.getElementById('patientPhone').value.trim();
+  if (!name) { alert('Please enter your name.'); return; }
+  if (!phone) { alert('Please enter your phone number.'); return; }
+  if (!selectedDate) { alert('Please select a date.'); return; }
+  if (!selectedTime) { alert('Please select a time slot.'); return; }
+
+  document.getElementById('bookingForm').style.display = 'none';
+  const type = document.getElementById('apptType').value;
+  document.getElementById('successDetail').innerHTML = `
+    <div><span class="label">Doctor</span><span class="value">${currentDoc.name}</span></div>
+    <div><span class="label">Date</span><span class="value">${selectedDate}</span></div>
+    <div><span class="label">Time</span><span class="value">${selectedTime}</span></div>
+    <div><span class="label">Type</span><span class="value">${type}</span></div>
+    <div><span class="label">Fee</span><span class="value">₹${currentDoc.fee}</span></div>
+  `;
+  document.getElementById('successScreen').classList.add('show');
+}
+
+renderDoctors();
+
+// ── AUTH ──────────────────────────────────────────────
+let currentUser = null;
+const users = [];
+
+function openAuth(tab) {
+  document.getElementById('authOverlay').classList.add('open');
+  switchAuthTab(tab || 'login');
+  document.getElementById('authSuccess').classList.remove('show');
+  document.getElementById('authFormArea').style.display = 'block';
+}
+function closeAuth() {
+  document.getElementById('authOverlay').classList.remove('open');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAuth(); closeModal(); } });
+
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('.auth-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tab));
+}
+
+function checkPasswordStrength(pw) {
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  const colors = ['#e74c3c','#e67e22','#f1c40f','#2ecc71'];
+  const labels = ['Weak','Fair','Good','Strong'];
+  const fill = document.getElementById('strengthFill');
+  const label = document.getElementById('strengthLabel');
+  if (pw.length === 0) { fill.style.width = '0'; label.textContent = ''; return; }
+  fill.style.width = (score * 25) + '%';
+  fill.style.background = colors[score - 1] || colors[0];
+  label.textContent = labels[score - 1] || 'Weak';
+}
+
+function togglePwd(id, btn) {
+  const inp = document.getElementById(id);
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+  else { inp.type = 'password'; btn.textContent = '👁'; }
+}
+
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pw = document.getElementById('loginPw').value;
+  const err = document.getElementById('loginError');
+  if (!email || !pw) { err.textContent = 'Please fill in all fields.'; return; }
+  const user = users.find(u => u.email === email && u.password === pw);
+  if (!user) { err.textContent = 'Invalid email or password.'; return; }
+  err.textContent = '';
+  loginSuccess(user);
+}
+
+function doRegister() {
+  const first = document.getElementById('regFirst').value.trim();
+  const last = document.getElementById('regLast').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pw = document.getElementById('regPw').value;
+  const err = document.getElementById('regError');
+  if (!first || !last || !email || !pw) { err.textContent = 'Please fill in all required fields.'; return; }
+  if (pw.length < 6) { err.textContent = 'Password must be at least 6 characters.'; return; }
+  if (users.find(u => u.email === email)) { err.textContent = 'An account with this email already exists.'; return; }
+  err.textContent = '';
+  const user = { first, last, email, password: pw };
+  users.push(user);
+  loginSuccess(user);
+}
+
+function loginSuccess(user) {
+  currentUser = user;
+  document.getElementById('authFormArea').style.display = 'none';
+  const s = document.getElementById('authSuccess');
+  s.querySelector('.auth-success-greeting').textContent = `Welcome, ${user.first}! 👋`;
+  s.classList.add('show');
+  setTimeout(() => {
+    closeAuth();
+    updateNavUser(user);
+  }, 1800);
+}
+
+function updateNavUser(user) {
+  document.getElementById('navAuth').style.display = 'none';
+  const pill = document.getElementById('userPill');
+  pill.style.display = 'flex';
+  document.getElementById('userAvatarNav').textContent = (user.first[0] + user.last[0]).toUpperCase();
+  document.getElementById('userNameNav').textContent = user.first;
+}
+
+function logOut() {
+  currentUser = null;
+  document.getElementById('userPill').style.display = 'none';
+  document.getElementById('navAuth').style.display = 'flex';
+}
+</script>
+</body>
+</html>
